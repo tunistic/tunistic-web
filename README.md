@@ -5,8 +5,9 @@ page in one layout and generates its metadata; deployed on Netlify.
 
 > **Provisional copy.** The brand and design system are settled (TUN-3); the words are not. Every
 > unverifiable fact — company registration, address, team, track record, regulatory status and
-> contact channels — is marked as a placeholder or a TODO. No analytics or third-party vendors are
-> wired in; that decision belongs to TUN-7.
+> contact channels — is marked as a placeholder or a TODO. The only optional third-party script is
+> Sentry error monitoring, which is off unless `SENTRY_DSN` is set at build time (see below); any
+> further vendor decision belongs to TUN-7.
 
 ## Layout
 
@@ -23,7 +24,7 @@ src/partials/
   header.html         shared header: site name, nav from site.config.mjs
   footer.html         shared footer: copyright, legal placeholder, privacy/terms/contact links
 src/static/           copied to dist/ as is: styles.css, og-image.png (placeholder social card)
-scripts/build.mjs     layout, {{TOKENS}}, SEO tags, sitemap/robots, link check; writes dist/
+scripts/build.mjs     layout, {{TOKENS}}, SEO tags, sitemap/robots, link check, optional Sentry; writes dist/
 site.config.mjs       site name, canonical URL, API/build version token, nav, SEO defaults
 test/                 build smoke tests (npm test)
 netlify.toml          build command, publish directory, security and cache headers
@@ -99,7 +100,8 @@ maintain per page beyond `title` and `description`.
   `sitemap.xml`. Privacy and terms are clearly-marked placeholders and stay `noindex` (and out of
   the sitemap) until their wording is reviewed; remove `noindex` from their front-matter then.
 
-No analytics, fonts, scripts or embeds are loaded from third parties.
+No analytics, fonts or embeds are loaded from third parties. The only optional third-party script
+is the Sentry loader described below, and it is emitted only when `SENTRY_DSN` is set.
 
 ## Develop
 
@@ -129,6 +131,25 @@ Security headers (HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-P
 `Permissions-Policy`) are set in `netlify.toml` for every response; `styles.css`, `sitemap.xml`,
 `robots.txt` and `og-image.png` get a short cache lifetime.
 
+## Error monitoring (Sentry, optional and off by default)
+
+The build injects the Sentry Loader Script only when `SENTRY_DSN` is present in the build
+environment. With it unset there is no Sentry tag, no request and no runtime dependency; the build
+and tests behave exactly as before.
+
+- **Required to enable:** `SENTRY_DSN` — the public client DSN for the `tunistic-web` Sentry
+  project. Set it in Netlify's site environment (or locally for a manual build), never in this
+  repository. Nate must confirm the Sentry project and supply this value.
+- **Optional overrides:** `SENTRY_ENVIRONMENT` (otherwise Netlify's `CONTEXT`, e.g. `production` or
+  `deploy-preview`) and `SENTRY_RELEASE` (otherwise Netlify's `COMMIT_REF`).
+- **How it is wired:** the build derives the public key from the DSN and emits one
+  `<script src="https://js.sentry-cdn.com/<publicKey>.min.js" crossorigin="anonymous">` tag in the
+  shared layout. Sentry's loader supplies the rest of the project configuration; the DSN is never
+  written into the HTML or logged. A malformed DSN fails the build without printing its value.
+- **No npm dependency and no bundler:** this is the Sentry Loader Script, not `@sentry/browser`.
+- **No CSP header today,** so `netlify.toml` needs no change. If a CSP is added later, allow the
+  Sentry loader/bundle hosts in `script-src` and the ingest host in `connect-src`.
+
 ## Placeholders for Nate
 
 These are marked in the pages and must be replaced with confirmed facts before launch. None of them
@@ -155,7 +176,7 @@ is presented as true.
 - **TUN-3 (brand):** replace the placeholder `src/static/og-image.png` (then update
   `seo.socialImage` if the name changes). Fill in `seo.organization.logo` and `sameAs`. Nothing in
   the layout, the sitemap or `netlify.toml` should need to change.
-- **TUN-7 (vendors):** no scripts, fonts, analytics or embeds are loaded from third parties today,
-  on purpose. Add them here and in `netlify.toml` when that decision is made.
+- **TUN-7 (vendors):** analytics, fonts and other embeds are still absent on purpose. Sentry error
+  monitoring is opt-in through `SENTRY_DSN` (see above); no other vendor script is loaded.
 - No secrets belong in this repo; anything a build or function needs is a Netlify environment
   variable set in the site settings.
