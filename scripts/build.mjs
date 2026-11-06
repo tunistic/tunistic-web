@@ -37,6 +37,9 @@ function layout({ title, head, body, bodyClass, header, footer }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 ${head}
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101613" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body${bodyClass ? ` class="${esc(bodyClass)}"` : ""}>
