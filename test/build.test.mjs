@@ -69,6 +69,47 @@ test("builds the 404 page", async () => {
   assert.match(html, /<meta name="robots" content="noindex">/);
 });
 
+test("builds the core content pages and registers them in the nav", async () => {
+  const pages = [
+    ["about/index.html", "/about/"],
+    ["approach/index.html", "/approach/"],
+    ["contact/index.html", "/contact/"],
+  ];
+  for (const [file, path] of pages) {
+    const html = await readFile(join(dist, file), "utf8");
+    assert.match(html, /<main id="main">/, `${path} has no main landmark`);
+    assert.ok(
+      config.nav.some((item) => item.href === path),
+      `${path} should be registered in site.config.mjs nav`,
+    );
+    assert.ok(html.includes(`<a href="${path}"`), `${path} should be linked in the header nav`);
+    assert.doesNotMatch(
+      html,
+      /<meta name="robots" content="noindex">/,
+      `${path} is a real page and should be indexable`,
+    );
+  }
+});
+
+test("builds privacy and terms as clearly-marked placeholders", async () => {
+  for (const file of ["privacy/index.html", "terms/index.html"]) {
+    const html = await readFile(join(dist, file), "utf8");
+    assert.match(html, /<meta name="robots" content="noindex">/, `${file} should stay noindex`);
+    assert.match(html, /Placeholder/i, `${file} should be marked as a placeholder`);
+  }
+});
+
+test("the footer carries the legal line and legal links on every page", async () => {
+  for (const file of await htmlFiles()) {
+    const html = await readFile(file, "utf8");
+    assert.match(html, /© \d{4} Tunistic Capital/, `${distPath(file)} has no copyright line`);
+    for (const path of ["/privacy/", "/terms/", "/contact/"]) {
+      assert.ok(html.includes(`<a href="${path}"`), `${distPath(file)} does not link to ${path}`);
+    }
+    assert.match(html, /Company details and regulatory status: TODO/, `${distPath(file)} has no legal placeholder`);
+  }
+});
+
 test("leaves no unresolved {{TOKEN}} in the output", async () => {
   for (const file of await htmlFiles()) {
     const html = await readFile(file, "utf8");

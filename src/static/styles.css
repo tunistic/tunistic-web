@@ -441,6 +441,15 @@ main {
   padding-block: var(--space-9);
 }
 
+/* Long-form pages — legal copy and other prose kept to a readable measure. */
+.prose {
+  max-width: var(--measure);
+}
+
+.prose h2:not(:first-child) {
+  margin-top: var(--space-7);
+}
+
 /* Buttons — a hairline ghost by default, a filled primary when the action is the point. */
 .btn {
   display: inline-flex;
@@ -478,6 +487,19 @@ main {
   color: var(--color-on-accent);
 }
 
+/* A row of actions. The buttons carry no top margin inside it. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.actions .btn {
+  margin-top: 0;
+}
+
 /* Footer */
 .site-footer {
   margin-top: var(--space-8);
@@ -492,6 +514,34 @@ main {
   padding-block: var(--space-5);
   font-size: var(--text-sm);
   color: var(--color-muted);
+}
+
+.footer-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+}
+
+.footer-links a {
+  color: var(--color-muted);
+  text-decoration: none;
+  padding-block: var(--space-1);
+  border-bottom: var(--border-width) solid transparent;
+  transition: color var(--transition), border-color var(--transition);
+}
+
+.footer-links a:hover {
+  color: var(--color-text);
+  border-bottom-color: var(--color-line-strong);
 }
 
 .placeholder-note {
