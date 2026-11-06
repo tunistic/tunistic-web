@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Tunistic placeholder mark">
+  <!-- Placeholder mark only: a geometric T for "Tunistic". Replace in a later ticket when the
+       real logo/kit exists. The shape is solid so the site can also use it as a CSS mask and
+       recolour it with the accent token. -->
+  <path d="M4 4h16v2.5h-6.75V20h-2.5V6.5H4V4Z" fill="#1f5c4a"/>
+</svg>
