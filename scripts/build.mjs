@@ -8,6 +8,8 @@
 // - Every page gets its own title, description, canonical and Open Graph/Twitter tags, plus
 //   Organization/WebSite JSON-LD, from its front-matter and site.config.mjs.
 // - sitemap.xml (indexable pages only) and robots.txt are generated from the same data.
+// - Optional Sentry browser monitoring: when SENTRY_DSN is set in the build environment, one
+//   Loader Script tag and a small init snippet are added to every page; otherwise nothing is emitted.
 // - The build fails on a broken internal link or #anchor, on a page with no title, on an
 //   indexable page with no description, and on two pages claiming one canonical URL. It warns
 //   on titles and descriptions that search results will truncate.
@@ -98,15 +100,57 @@ function canonicalFor(meta, rel) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Sentry (optional browser error monitoring)
+
+// The build only emits Sentry when SENTRY_DSN is set. The DSN never enters the repository or the
+// generated HTML: the Loader Script is addressed by the DSN's public key and Sentry provides the
+// rest of the project configuration. An unset DSN means no tag at all.
+function sentrySnippet(env = process.env) {
+  const dsn = String(env.SENTRY_DSN || "").trim();
+  if (!dsn) return "";
+
+  let url;
+  try {
+    url = new URL(dsn);
+  } catch {
+    // Deliberately do not include the value: a malformed DSN may still be sensitive.
+    throw new Error("SENTRY_DSN is not a valid URL");
+  }
+
+  const publicKey = url.username;
+  if (!/^[0-9a-f]{32}$/i.test(publicKey)) {
+    throw new Error(
+      "SENTRY_DSN does not contain a valid public key (expected https://<publicKey>@<host>/<projectId>)",
+    );
+  }
+
+  const environment = String(env.SENTRY_ENVIRONMENT || env.CONTEXT || "").trim();
+  const release = String(env.SENTRY_RELEASE || env.COMMIT_REF || "").trim();
+  const init = {
+    ...(environment ? { environment } : {}),
+    ...(release ? { release } : {}),
+  };
+
+  // The Loader Script initializes with the project DSN itself; sentryOnLoad only adds the build
+  // context. Escape `<` so an environment string can never close the script element.
+  const config = Object.keys(init).length
+    ? `<script>window.sentryOnLoad=function(){Sentry.init(${JSON.stringify(init).replace(/</g, "\\u003c")});};</script>\n`
+    : "";
+
+  return `${config}<script src="https://js.sentry-cdn.com/${publicKey}.min.js" crossorigin="anonymous"></script>`;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Layout
 
-function layout({ title, head, body, bodyClass, header, footer }) {
+function layout({ title, head, body, bodyClass, header, footer, sentry }) {
   return `<!doctype html>
 <html lang="${esc(language)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
+${sentry || ""}
 ${head}
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
@@ -446,6 +490,7 @@ function validateConfig() {
 
 async function buildSite() {
   validateConfig(); // fail before writing anything if the config is malformed
+  const sentry = sentrySnippet(); // empty unless SENTRY_DSN is set; fails on a malformed value
   const headerPartial = await read("partials/header.html");
   const footerPartial = await read("partials/footer.html");
 
@@ -507,6 +552,7 @@ async function buildSite() {
         bodyClass: meta.bodyClass,
         header,
         footer,
+        sentry,
       }),
     );
     console.log(`page: ${pageUrl(rel)}`);
@@ -548,4 +594,4 @@ if (isMain) {
   });
 }
 
-export { buildSite, checkLinks, pageMetaProblems, pageTitle, pageUrl };
+export { buildSite, checkLinks, pageMetaProblems, pageTitle, pageUrl, sentrySnippet };

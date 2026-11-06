@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { before, test } from "node:test";
 import config from "../site.config.mjs";
-import { checkLinks, pageMetaProblems, pageUrl } from "../scripts/build.mjs";
+import { checkLinks, pageMetaProblems, pageUrl, sentrySnippet } from "../scripts/build.mjs";
 
 const run = promisify(execFile);
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -48,8 +48,11 @@ function metaContent(html, selector) {
 }
 
 before(async () => {
+  // The baseline build is asserted to have no Sentry markup, even if the developer's shell has
+  // SENTRY_DSN set. The configured case is covered by its own test below.
   const { stdout, stderr } = await run(process.execPath, [join(root, "scripts/build.mjs")], {
     cwd: root,
+    env: { ...process.env, SENTRY_DSN: "" },
   });
   buildOutput = stdout;
   buildWarnings = stderr;
@@ -302,4 +305,65 @@ test("fails the link check on a broken internal link", async () => {
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("emits no Sentry markup when SENTRY_DSN is unset", async () => {
+  for (const file of await htmlFiles()) {
+    const html = await readFile(file, "utf8");
+    assert.doesNotMatch(html, /sentry/i, `${distPath(file)} has Sentry markup without a DSN`);
+  }
+});
+
+test("emits the Sentry loader when SENTRY_DSN is set", async () => {
+  // A synthetic DSN: the real project DSN stays in the deploy environment, never in the repo.
+  const publicKey = "0123456789abcdef0123456789abcdef";
+  const fakeDsn = `https://${publicKey}@o0.ingest.sentry.io/1`;
+  try {
+    await run(process.execPath, [join(root, "scripts/build.mjs")], {
+      cwd: root,
+      env: {
+        ...process.env,
+        SENTRY_DSN: fakeDsn,
+        SENTRY_ENVIRONMENT: "",
+        CONTEXT: "deploy-preview",
+        SENTRY_RELEASE: "",
+        COMMIT_REF: "abc1234",
+      },
+    });
+
+    for (const file of await htmlFiles()) {
+      const html = await readFile(file, "utf8");
+      assert.match(
+        html,
+        new RegExp(
+          `<script src="https://js\\.sentry-cdn\\.com/${publicKey}\\.min\\.js" crossorigin="anonymous"></script>`,
+        ),
+        `${distPath(file)} has no Sentry loader`,
+      );
+      assert.match(
+        html,
+        /window\.sentryOnLoad=function\(\)\{Sentry\.init\(\{"environment":"deploy-preview","release":"abc1234"\}\);\};/,
+        `${distPath(file)} has no Sentry build context`,
+      );
+      assert.doesNotMatch(
+        html,
+        /o0\.ingest\.sentry\.io/,
+        `${distPath(file)} must not contain the DSN`,
+      );
+    }
+  } finally {
+    // Restore the unconfigured dist/ for any tests that follow.
+    await run(process.execPath, [join(root, "scripts/build.mjs")], {
+      cwd: root,
+      env: { ...process.env, SENTRY_DSN: "" },
+    });
+  }
+});
+
+test("rejects a malformed SENTRY_DSN without echoing it", () => {
+  assert.throws(
+    () => sentrySnippet({ SENTRY_DSN: "https://not-a-key@example.test/1" }),
+    (error) =>
+      /public key/.test(error.message) && !error.message.includes("not-a-key"),
+  );
 });
