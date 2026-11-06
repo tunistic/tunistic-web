@@ -14,7 +14,12 @@ export default {
   apiVersion: "0.0.0-placeholder",
 
   // Header navigation. Add a page here once it exists, so no link can go stale.
-  nav: [{ id: "home", href: "/", label: "Home" }],
+  nav: [
+    { id: "home", href: "/", label: "Home" },
+    { id: "about", href: "/about/", label: "About" },
+    { id: "approach", href: "/approach/", label: "Approach" },
+    { id: "contact", href: "/contact/", label: "Contact" },
+  ],
 
   // SEO and metadata defaults. Pages can override most of this in their front-matter
   // (see the README); anything left empty here is simply not emitted.
