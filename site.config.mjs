@@ -15,4 +15,32 @@ export default {
 
   // Header navigation. Add a page here once it exists, so no link can go stale.
   nav: [{ id: "home", href: "/", label: "Home" }],
+
+  // SEO and metadata defaults. Pages can override most of this in their front-matter
+  // (see the README); anything left empty here is simply not emitted.
+  seo: {
+    language: "en",
+    locale: "en_US",
+
+    // Default social card, copied from src/static/. A 1200×630 PNG placeholder until TUN-3
+    // has real brand art. A page can point at another image with `"image"` in its front-matter.
+    socialImage: "/og-image.png",
+    socialImageAlt: "Tunistic Capital",
+    socialImageWidth: 1200,
+    socialImageHeight: 630,
+    twitterCard: "summary_large_image",
+
+    // twitter:site handle, with or without the "@". Empty = the tag is omitted.
+    twitterSite: "",
+
+    // Organization structured data. Empty values are omitted; fill them once TUN-3 decides
+    // on the brand's public profiles and logo.
+    organization: {
+      logo: "",
+      sameAs: [],
+    },
+
+    // Extra paths robots.txt should keep crawlers out of. There are none today.
+    robotsDisallow: [],
+  },
 };
