@@ -522,6 +522,12 @@ main {
   gap: var(--space-1);
 }
 
+.footer-disclaimer {
+  max-width: var(--measure);
+  font-size: var(--text-2xs);
+  line-height: var(--leading-normal);
+}
+
 .footer-links {
   display: flex;
   flex-wrap: wrap;

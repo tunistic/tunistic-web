@@ -417,6 +417,14 @@ function headFor(meta, rel) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Placeholders: unconfirmed facts are written as [[TODO: …]] so they are easy to find and cannot
+// pass for real copy. The build reports how many each page still carries.
+
+function countPlaceholders(html) {
+  return (html.replace(/<!--[\s\S]*?-->/g, "").match(/\[\[TODO:/g) || []).length;
+}
+
+// ---------------------------------------------------------------------------------------------
 // sitemap.xml and robots.txt
 
 function sitemapXml(entries) {
@@ -530,6 +538,7 @@ async function buildSite() {
 
   if (errors.length) throw new Error(`metadata problems:\n  ${errors.join("\n  ")}`);
 
+  const todos = [];
   for (const { rel, meta, body, canonical, title } of pages) {
     const pageTokens = {
       ...baseTokens,
@@ -556,6 +565,12 @@ async function buildSite() {
       }),
     );
     console.log(`page: ${pageUrl(rel)}`);
+    const count = countPlaceholders(body + footer);
+    if (count) todos.push(`${pageUrl(rel)} (${count})`);
+  }
+  if (todos.length) {
+    // Not a failure: drafts are expected before launch. The count keeps them from going unnoticed.
+    warnings.push(`unfilled [[TODO: …]] placeholders on ${todos.length} pages: ${todos.join(", ")}`);
   }
 
   const indexable = pages.filter((page) => !page.meta.noindex);
@@ -594,4 +609,4 @@ if (isMain) {
   });
 }
 
-export { buildSite, checkLinks, pageMetaProblems, pageTitle, pageUrl, sentrySnippet };
+export { buildSite, checkLinks, countPlaceholders, pageMetaProblems, pageTitle, pageUrl, sentrySnippet };

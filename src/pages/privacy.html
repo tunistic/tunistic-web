@@ -1,11 +1,11 @@
-<!-- {"title": "Privacy", "description": "A placeholder privacy notice for the Tunistic Capital website, pending legal review and the firm's final policy.", "nav": "", "noindex": true, "bodyClass": "legal"} -->
-<!-- TODO(TUN-6): placeholder privacy notice. Replace with the firm's reviewed policy before launch, then remove noindex. -->
+<!-- {"title": "Privacy notice (draft)", "nav": "", "noindex": true, "bodyClass": "legal"} -->
+<!-- DRAFT(TUN-6): pending Nate's review (and any legal review he decides on). Keep noindex until approved. Fill every [[TODO: …]]. -->
 <section class="wrap hero">
-  <p class="kicker">Legal</p>
-  <h1>Privacy</h1>
+  <p class="kicker">Legal · Draft</p>
+  <h1>Privacy notice</h1>
   <p class="lede">
-    A placeholder privacy notice. It describes the structure of the policy that will be published;
-    it is not yet the firm's policy.
+    What personal data this website and its providers handle, why, for how long, and the rights
+    you have under the EU General Data Protection Regulation (GDPR).
   </p>
 </section>
 
@@ -14,43 +14,120 @@
 <section class="wrap section">
   <div class="prose stack">
     <div class="notice">
-      <h2>Placeholder — not legal advice</h2>
+      <h2>DRAFT — pending owner review</h2>
       <p>
-        This page is a structure, not a binding notice. Replace it with the firm's reviewed
-        privacy policy before launch and remove <code>noindex</code> from its front-matter.
-        <span class="placeholder-note">TODO — legal review and final text</span>.
+        This notice is a draft and is not yet in force. It has not been legally reviewed. Every
+        item marked <span class="placeholder-note">[[TODO]]</span> is unconfirmed.
       </p>
     </div>
 
-    <h2>What this site collects</h2>
+    <h2>Who we are</h2>
     <p>
-      This website is a set of static pages. It does not use analytics, advertising pixels,
-      cookies or third-party scripts, and it has no contact form or mailing list. Reading the site
-      does not require an account.
+      This website is published by Tunistic Capital, based in Amsterdam, the Netherlands. For this
+      website, Tunistic Capital is the controller of your personal data.
+    </p>
+    <ul>
+      <li>Legal name: <span class="placeholder-note">[[TODO: legal name and legal form]]</span></li>
+      <li>Company registration number: <span class="placeholder-note">[[TODO: company registration number]]</span></li>
+      <li>Registered office: <span class="placeholder-note">[[TODO: registered office]]</span></li>
+      <li>Privacy contact: <span class="placeholder-note">[[TODO: contact email for privacy requests]]</span></li>
+    </ul>
+
+    <h2>The short version</h2>
+    <ul>
+      <li>There are no accounts, forms, mailing lists, cookies, analytics or advertising on this site.</li>
+      <li>Our hosting provider records standard technical data when you load a page.</li>
+      <li>If error monitoring is switched on, a script from our error-monitoring provider loads and may report technical errors.</li>
+      <li>If you email us, we use your message only to reply.</li>
+      <li>We do not sell personal data or use it for marketing.</li>
+    </ul>
+
+    <h2>1. Hosting and server logs</h2>
+    <p>
+      The site is hosted by Netlify, Inc. When you visit, Netlify processes technical data needed
+      to deliver and protect the site: your IP address, the page requested, the date and time,
+      your browser and device type, and the referring page.
+    </p>
+    <ul>
+      <li><strong>Purpose:</strong> delivering the site, keeping it secure and diagnosing faults.</li>
+      <li><strong>Legal basis:</strong> our legitimate interest in running a secure website (GDPR Article 6(1)(f)).</li>
+      <li><strong>Retention:</strong> <span class="placeholder-note">[[TODO: confirm Netlify log retention for this site's plan]]</span></li>
+    </ul>
+
+    <h2>2. Error monitoring (Sentry)</h2>
+    <p>
+      The site can load a small script from Sentry (Functional Software, Inc.), served from
+      <code>js.sentry-cdn.com</code>, that reports errors in the page to us so we can fix them.
+      <span class="placeholder-note">[[TODO: confirm whether Sentry is switched on in production; if it never will be, remove this section]]</span>
     </p>
     <p>
-      The hosting provider may process standard technical data, such as request logs, to serve
-      and secure the site. The firm's final notice must describe that processing accurately.
-      <span class="placeholder-note">TODO — confirm hosting and log retention</span>.
+      Loading the script sends your IP address and browser details to Sentry. If an error occurs,
+      the report can include your IP address, browser and operating system, the page address, and
+      technical details of the error. We do not use it to identify you or follow you across sites.
+    </p>
+    <ul>
+      <li><strong>Purpose:</strong> finding and fixing faults in the site.</li>
+      <li><strong>Legal basis:</strong> our legitimate interest in a working website (GDPR Article 6(1)(f)).</li>
+      <li><strong>Retention:</strong> <span class="placeholder-note">[[TODO: Sentry event retention for this project]]</span></li>
+      <li><strong>Settings:</strong> <span class="placeholder-note">[[TODO: confirm Sentry data region, whether IP addresses are stored, and that session replay and performance tracing are off]]</span></li>
+    </ul>
+
+    <h2>3. Email you send us</h2>
+    <p>
+      If you email us, we receive your email address, your name if you include it, and whatever
+      you write. We use it only to read and reply to your message, and to keep a record of the
+      correspondence.
+    </p>
+    <ul>
+      <li><strong>Legal basis:</strong> our legitimate interest in answering messages (GDPR Article 6(1)(f)), or steps you ask us to take before entering into a contract (Article 6(1)(b)).</li>
+      <li><strong>Email provider:</strong> <span class="placeholder-note">[[TODO: email provider]]</span></li>
+      <li><strong>Retention:</strong> <span class="placeholder-note">[[TODO: how long correspondence is kept]]</span></li>
+    </ul>
+    <p>Please do not send us sensitive or confidential information by email.</p>
+
+    <h2>Cookies and similar technologies</h2>
+    <p>
+      This site does not set cookies and does not use analytics or advertising trackers.
+      <span class="placeholder-note">[[TODO: confirm the Sentry configuration sets no cookies or browser storage]]</span>
     </p>
 
-    <h2>How to contact the firm</h2>
+    <h2>Who receives your data</h2>
     <p>
-      A privacy contact and the firm's registered details will be listed here once they are
-      confirmed.
-      <span class="placeholder-note">TODO — privacy contact and company details</span>.
+      Only the service providers named above, acting as processors on our behalf, and only for
+      the purposes described. We may also disclose data where the law requires it.
+    </p>
+
+    <h2>Transfers outside the European Economic Area</h2>
+    <p>
+      Netlify and Sentry are based in the United States, so personal data may be processed there.
+      <span class="placeholder-note">[[TODO: confirm the transfer safeguard for each provider, e.g. EU-U.S. Data Privacy Framework certification or Standard Contractual Clauses, and that a data processing agreement is in place]]</span>
     </p>
 
     <h2>Your rights</h2>
+    <p>Under the GDPR you have the right to:</p>
+    <ul>
+      <li>ask for access to the personal data we hold about you;</li>
+      <li>ask us to correct or delete it;</li>
+      <li>ask us to restrict how we use it;</li>
+      <li>object to our use of it where we rely on legitimate interests;</li>
+      <li>receive it in a portable format, where that applies.</li>
+    </ul>
     <p>
-      The final policy will set out the rights available to visitors and how to exercise them,
-      including any right to access, correct or delete personal data.
-      <span class="placeholder-note">TODO — jurisdiction-specific rights</span>.
+      To exercise any of these, write to <span class="placeholder-note">[[TODO: contact email for privacy requests]]</span>.
+      We will reply within one month, as the GDPR requires.
     </p>
+    <p>
+      You also have the right to complain to a data protection authority. In the Netherlands this
+      is the Autoriteit Persoonsgegevens (Dutch Data Protection Authority).
+    </p>
+
+    <h2>Automated decisions</h2>
+    <p>We do not make decisions about you by automated means, and we do not profile visitors.</p>
 
     <h2>Changes to this notice</h2>
     <p>
-      The final notice will say when it was last updated and how changes will be communicated.
+      If this notice changes, the new version will be published on this page with its date.
     </p>
+    <p>Last updated: <span class="placeholder-note">[[TODO: date of approval]]</span></p>
   </div>
 </section>

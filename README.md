@@ -15,14 +15,14 @@ page in one layout and generates its metadata; deployed on Netlify.
 src/pages/
   index.html          home page
   about.html          the firm, its principles and the details still to confirm
-  approach.html       the investment approach
+  approach.html       the research process (research first, systematic, risk controlled)
   contact.html        contact page (contact channels are placeholders)
-  privacy.html        privacy notice (clearly-marked placeholder, noindex)
-  terms.html          website terms (clearly-marked placeholder, noindex)
+  privacy.html        privacy notice (DRAFT pending review, noindex)
+  terms.html          terms of use (DRAFT pending review, noindex)
   404.html            not-found page
 src/partials/
   header.html         shared header: site name, nav from site.config.mjs
-  footer.html         shared footer: copyright, legal placeholder, privacy/terms/contact links
+  footer.html         shared footer: copyright, disclaimer, company-details placeholder, legal links
 src/static/           copied to dist/ as is: styles.css, og-image.png (placeholder social card)
 scripts/build.mjs     layout, {{TOKENS}}, SEO tags, sitemap/robots, link check, optional Sentry; writes dist/
 site.config.mjs       site name, canonical URL, API/build version token, nav, SEO defaults
@@ -70,8 +70,8 @@ internal link or `#anchor`.
 | `about.html` | `/about/` | About | yes |
 | `approach.html` | `/approach/` | Approach | yes |
 | `contact.html` | `/contact/` | Contact | yes |
-| `privacy.html` | `/privacy/` | no (footer) | no, placeholder |
-| `terms.html` | `/terms/` | no (footer) | no, placeholder |
+| `privacy.html` | `/privacy/` | no (footer) | no, draft |
+| `terms.html` | `/terms/` | no (footer) | no, draft |
 | `404.html` | `/404.html` | no | no |
 
 The header nav is generated from `nav` in `site.config.mjs`; add a page there once it exists.
@@ -152,21 +152,21 @@ and tests behave exactly as before.
 
 ## Placeholders for Nate
 
-These are marked in the pages and must be replaced with confirmed facts before launch. None of them
-is presented as true.
+Unconfirmed facts are written in the pages as `[[TODO: …]]` (styled as a mono placeholder note),
+so they cannot pass for real copy. The build prints a per-page count as a warning; find them all
+with `grep -rn "\[\[TODO:" src/`. The scope, audiences and launch gate are in `docs/scope.md`.
 
-- **Company and regulation (footer, about, privacy, terms):** legal name, company registration
-  number, registered office, correspondence address and regulatory status.
-- **The firm (about):** founding date, ownership, team biographies and responsibilities.
-- **Approach (approach):** the firm's investment mandate, decision process and any regulatory
-  disclosures.
-- **Contact (contact):** email, telephone and correspondence address. No form or mailing list is
-  collected by this site.
-- **Legal (privacy, terms):** the reviewed privacy policy and website terms, including the privacy
-  contact, data-processing details, jurisdiction, liability wording and IP terms. Both pages are
-  marked `noindex` until that review happens.
-- **Positioning (home, about, approach):** the provisional tone and value statements written from
-  `docs/design/brand.md` are for TUN-2 to confirm or replace.
+- **Company (footer, about, contact, privacy, terms):** legal name and form, company registration
+  number, registered office, regulatory status wording.
+- **People (about):** team names and biographies, or a decision to stay unnamed.
+- **Contact (contact, privacy, terms):** contact email, privacy-request email, reply expectations.
+- **Privacy (privacy):** Netlify log retention, whether Sentry is on in production and its
+  settings (data region, IP storage, replay/tracing off, no browser storage), Sentry retention,
+  email provider and correspondence retention, transfer safeguards, approval date.
+- **Terms (terms):** regulatory status wording, liability wording, governing law and courts,
+  approval date.
+
+Privacy and terms are marked DRAFT and stay `noindex` until approved.
 
 ## Notes for the next tickets
 
