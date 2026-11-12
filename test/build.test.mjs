@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { before, test } from "node:test";
 import config from "../site.config.mjs";
-import { checkLinks, pageMetaProblems, pageUrl, sentrySnippet } from "../scripts/build.mjs";
+import { checkLinks, countPlaceholders, pageMetaProblems, pageUrl, sentrySnippet } from "../scripts/build.mjs";
 
 const run = promisify(execFile);
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -94,22 +94,40 @@ test("builds the core content pages and registers them in the nav", async () => 
   }
 });
 
-test("builds privacy and terms as clearly-marked placeholders", async () => {
+test("builds privacy and terms as clearly-marked drafts", async () => {
   for (const file of ["privacy/index.html", "terms/index.html"]) {
     const html = await readFile(join(dist, file), "utf8");
     assert.match(html, /<meta name="robots" content="noindex">/, `${file} should stay noindex`);
-    assert.match(html, /Placeholder/i, `${file} should be marked as a placeholder`);
+    assert.match(html, /DRAFT/, `${file} should be marked as a draft`);
   }
 });
 
-test("the footer carries the legal line and legal links on every page", async () => {
+test("the privacy notice discloses every third party the site can load or use", async () => {
+  const html = await readFile(join(dist, "privacy/index.html"), "utf8");
+  // The layout can emit the Sentry loader (see sentrySnippet); the notice must say so.
+  assert.match(html, /Sentry/, "privacy notice must disclose Sentry error monitoring");
+  assert.match(html, /js\.sentry-cdn\.com/, "privacy notice must name the Sentry script host");
+  assert.match(html, /Netlify/, "privacy notice must disclose the hosting provider");
+});
+
+test("counts [[TODO: …]] placeholders", () => {
+  assert.equal(countPlaceholders("<p>No gaps.</p>"), 0);
+  assert.equal(countPlaceholders("<p>[[TODO: email]] and [[TODO: office]]</p>"), 2);
+});
+
+test("the footer carries the legal line, disclaimer and legal links on every page", async () => {
   for (const file of await htmlFiles()) {
     const html = await readFile(file, "utf8");
     assert.match(html, /© \d{4} Tunistic Capital/, `${distPath(file)} has no copyright line`);
     for (const path of ["/privacy/", "/terms/", "/contact/"]) {
       assert.ok(html.includes(`<a href="${path}"`), `${distPath(file)} does not link to ${path}`);
     }
-    assert.match(html, /Company details and regulatory status: TODO/, `${distPath(file)} has no legal placeholder`);
+    assert.match(
+      html,
+      /information only\. Nothing on it is an offer or solicitation[\s\S]*?investment advice[\s\S]*?regulated activity/,
+      `${distPath(file)} has no footer disclaimer`,
+    );
+    assert.match(html, /\[\[TODO: company details/, `${distPath(file)} has no company-details placeholder`);
   }
 });
 
@@ -310,7 +328,9 @@ test("fails the link check on a broken internal link", async () => {
 test("emits no Sentry markup when SENTRY_DSN is unset", async () => {
   for (const file of await htmlFiles()) {
     const html = await readFile(file, "utf8");
-    assert.doesNotMatch(html, /sentry/i, `${distPath(file)} has Sentry markup without a DSN`);
+    // Prose may mention Sentry (the privacy notice discloses it); markup must not load it.
+    assert.doesNotMatch(html, /<script[^>]*sentry/i, `${distPath(file)} loads Sentry without a DSN`);
+    assert.doesNotMatch(html, /sentryOnLoad|Sentry\.init/, `${distPath(file)} has Sentry init without a DSN`);
   }
 });
 
