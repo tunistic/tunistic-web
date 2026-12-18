@@ -5,7 +5,7 @@ the page. Thin rules separate the links. Each row is a single keyboard-accessibl
 target with visible focus and a decorative arrow.
 
 The wordmark uses live text in small caps. System serif type carries the headings
-and copy. The location uses a small, widely spaced system sans serif. No fonts
+and copy. The publisher name uses a small, widely spaced system sans serif. No fonts
 are downloaded. The reading column is at most 42rem wide, with fluid margins
 and heading sizes. The skip link goes directly to the main landmark.
 

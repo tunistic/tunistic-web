@@ -1,5 +1,5 @@
 <script>
-  let { name, nav, current, body, sitePage } = $props();
+  let { name, nav, current, body, legalName } = $props();
   const home = $derived(current === 'home');
 </script>
 
@@ -22,8 +22,7 @@
   {/each}
 </nav>
 <footer>
-  Amsterdam
-  {#if !sitePage}
-    <a href="/site/">About this website</a>
-  {/if}
+  <div>{legalName}</div>
+  <a href="/privacy/">Privacy</a>
+  <a href="/terms/">Website Terms</a>
 </footer>

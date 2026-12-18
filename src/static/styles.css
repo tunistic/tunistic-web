@@ -73,12 +73,23 @@ footer {
 }
 
 footer a {
-  display: block;
-  width: fit-content;
+  display: inline-block;
   margin: .5rem auto 0;
-  padding: .875rem .25rem;
+  padding: .875rem .625rem;
   text-transform: none;
   letter-spacing: normal;
   text-decoration: underline;
   text-underline-offset: .22em;
+}
+
+h2 {
+  margin: 1.5em 0 .5em;
+  font-weight: normal;
+  font-size: clamp(1.5rem, 4vw, 1.875rem);
+}
+h2 + p { margin-top: 0; }
+main a {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  overflow-wrap: anywhere;
 }

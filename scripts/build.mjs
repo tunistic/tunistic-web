@@ -274,6 +274,7 @@ function structuredData({ title, description, canonical, image }) {
     "@type": "Organization",
     "@id": organizationId,
     name: config.siteName,
+    legalName: config.legalName,
     url: `${origin}/`,
     ...(logo ? { logo } : {}),
     ...(sameAs.length ? { sameAs } : {}),
@@ -469,7 +470,7 @@ async function buildSite() {
 
   for (const { rel, meta, body, canonical, title } of pages) {
     const page = render(Site, {
-      props: { name: config.siteName, nav: config.nav, current: meta.nav, body, sitePage: rel === "site.html" },
+      props: { name: config.siteName, nav: config.nav, current: meta.nav, body, legalName: config.legalName },
     });
     await write(
       outPath(rel),

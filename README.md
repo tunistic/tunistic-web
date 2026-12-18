@@ -1,9 +1,9 @@
 # Tunistic Capital
 
 A static introduction to the firm and its systematic research for visitors to
-https://tunistic.com. The directory leads to the firm overview and research approach.
-Unconfirmed contact details and legal notices are excluded pending owner review.
-There are no forms, analytics, client scripts or third-party requests.
+https://tunistic.com. The directory leads to the firm overview, research approach and contact page.
+Privacy and website terms are linked in every footer. Email links open the visitor’s mail client.
+There are no forms, analytics scripts, client scripts or third-party requests.
 
 ## Local development
 
@@ -22,17 +22,7 @@ Rebuild after editing.
 ## Release
 
 Netlify configuration uses Node 22, `node scripts/build.mjs` and the `dist/` directory.
-The configuration alone does not establish a linked project or enable previews.
-Confirm the existing Tunistic project, its repository link and the approved deploy
-before publishing. Serve the site at the apex only. Verify TLS and HTTP redirects
-to the canonical HTTPS origin. Keep DNS changes limited to verified web records
-and preserve mail records, nameservers and unrelated subdomains.
-
-## Previous links
-
-The footer links to a factual site guide at `/site/`. Netlify reads
-`src/static/_redirects` from the published directory. Existing contact, privacy
-and terms links temporarily redirect to that guide. Replace a redirect only
-when the corresponding content and contact details have been approved.
-Use `netlify dev --offline --dir dist` to check the redirects locally after a build.
-The basic Python preview serves files directly and ignores Netlify rules.
+The tunistic-web project publishes from main. Check the deploy preview and GitHub
+CI before merging. Verify HTTPS, redirects and the deployed content after release.
+Svelte is a required build dependency even when npm omits development packages.
+The static output contains no Svelte runtime.

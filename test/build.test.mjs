@@ -69,6 +69,7 @@ test("builds the core content pages and registers them in the nav", async () => 
   const pages = [
     ["about/index.html", "/about/"],
     ["approach/index.html", "/approach/"],
+    ["contact/index.html", "/contact/"],
   ];
   for (const [file, path] of pages) {
     const html = await readFile(join(dist, file), "utf8");
@@ -88,7 +89,8 @@ test("builds the core content pages and registers them in the nav", async () => 
 
 test("ships only public routes, static content and structured data", async () => {
   assert.deepEqual((await htmlFiles()).map(distPath).sort(),
-    ["404.html", "about/index.html", "approach/index.html", "index.html", "site/index.html"]);
+    ["404.html", "about/index.html", "approach/index.html", "contact/index.html", "index.html",
+      "privacy/index.html", "terms/index.html"]);
   for (const file of await htmlFiles()) {
     const html = await readFile(file, "utf8");
     assert.doesNotMatch(html, /placeholder|todo|draft|sentry|<script(?! type="application\/ld\+json")/i);
@@ -98,19 +100,26 @@ test("ships only public routes, static content and structured data", async () =>
   }
 });
 
-test("legacy links reach the site guide without publishing unapproved notices", async () => {
-  const guide = await readFile(join(dist, "site/index.html"), "utf8");
-  assert.match(guide, /<meta name="robots" content="noindex">/);
-  const rules = await readFile(join(dist, "_redirects"), "utf8");
-  assert.deepEqual(rules.trim().split("\n").map(line => line.split(/\s+/)), [
-    ["/contact/", "/site/", "302"],
-    ["/privacy/", "/site/", "302"],
-    ["/terms/", "/site/", "302"],
-  ]);
+test("every page links directly to the notices and names the publisher", async () => {
   for (const file of await htmlFiles()) {
     const html = await readFile(file, "utf8");
-    assert.doesNotMatch(html, /<form\b|mailto:|tel:|<iframe\b|<img\b|<script\s+src=/i);
-    if (distPath(file) !== "site/index.html") assert.match(html, /href="\/site\/"/);
+    assert.doesNotMatch(html, /<form\b|tel:|<iframe\b|<img\b|<script\s+src=/i);
+    const footer = html.split("<footer>")[1].split("</footer>")[0];
+    assert.ok(footer.includes(config.legalName));
+    for (const path of ["/privacy/", "/terms/"]) assert.ok(footer.includes(`href="${path}"`));
+  }
+});
+
+test("email links show the exact approved mailbox and use the same mailto target", async () => {
+  for (const file of await htmlFiles()) {
+    const html = await readFile(file, "utf8");
+    const links = [...html.matchAll(/<a href="mailto:([^"]+)">([^<]+)<\/a>/g)];
+    const addresses = {
+      "contact/index.html": ["contact@tunistic.com", "privacy@tunistic.com"],
+      "privacy/index.html": ["privacy@tunistic.com"],
+    }[distPath(file)] || [];
+    assert.deepEqual(links.map(([, target, label]) => [target, label]), addresses.map(a => [a, a]));
+    assert.equal(html.match(/mailto:/g)?.length || 0, addresses.length);
   }
 });
 
@@ -201,6 +210,7 @@ test("emits Organization and WebSite structured data on every page", async () =>
     assert.ok(website, `${distPath(file)} has no WebSite`);
     assert.ok(webpage, `${distPath(file)} has no WebPage`);
     assert.equal(organization.name, config.siteName);
+    assert.equal(organization.legalName, "Tunistic Inc.");
     assert.equal(organization.url, siteUrl + "/");
     assert.equal(website.url, siteUrl + "/");
     assert.equal(website.publisher["@id"], organization["@id"]);
