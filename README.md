@@ -1,182 +1,28 @@
-# tunistic-web
+# Tunistic Capital
 
-The Tunistic Capital website. Plain HTML, one stylesheet and a small Node build that wraps every
-page in one layout and generates its metadata; deployed on Netlify.
+A static introduction to the firm and its systematic research for visitors to
+https://tunistic.com. The directory leads to the firm overview, research approach and contact page.
+Privacy and website terms are linked in every footer. Email links open the visitor’s mail client.
+There are no forms, analytics scripts, client scripts or third-party requests.
 
-> **Provisional copy.** The brand and design system are settled (TUN-3); the words are not. Every
-> unverifiable fact — company registration, address, team, track record, regulatory status and
-> contact channels — is marked as a placeholder or a TODO. The only optional third-party script is
-> Sentry error monitoring, which is off unless `SENTRY_DSN` is set at build time (see below); any
-> further vendor decision belongs to TUN-7.
+## Local development
 
-## Layout
+Use Node 22 and npm. Run `npm ci`, then `npm run build` and `npm test`.
+Run `npm run dev` for a local preview at http://localhost:8000 (requires Python 3).
+Rebuild after editing.
 
-```
-src/pages/
-  index.html          home page
-  about.html          the firm, its principles and the details still to confirm
-  approach.html       the investment approach
-  contact.html        contact page (contact channels are placeholders)
-  privacy.html        privacy notice (clearly-marked placeholder, noindex)
-  terms.html          website terms (clearly-marked placeholder, noindex)
-  404.html            not-found page
-src/partials/
-  header.html         shared header: site name, nav from site.config.mjs
-  footer.html         shared footer: copyright, legal placeholder, privacy/terms/contact links
-src/static/           copied to dist/ as is: styles.css, og-image.png (placeholder social card)
-scripts/build.mjs     layout, {{TOKENS}}, SEO tags, sitemap/robots, link check, optional Sentry; writes dist/
-site.config.mjs       site name, canonical URL, API/build version token, nav, SEO defaults
-test/                 build smoke tests (npm test)
-netlify.toml          build command, publish directory, security and cache headers
-.github/workflows/ci.yml  npm ci → build → smoke test on every push and PR
-```
+- `src/Site.svelte` renders the shared layout and directory at build time.
+- `src/pages/*.html` contains trusted HTML fragments with a JSON metadata comment
+  on the first line. Only include reviewed, repository-owned content.
+- `site.config.mjs` defines the canonical origin, directory entries and social metadata.
+- `scripts/build.mjs` validates metadata, renders pages with Svelte, copies
+  `src/static/`, generates sitemap and robots files and checks local links and anchors.
+- GitHub Actions installs dependencies, builds, runs smoke tests and archives `dist/`.
 
-The build also writes `dist/sitemap.xml` and `dist/robots.txt`; neither is committed.
+## Release
 
-### Pages and tokens
-
-Each page starts with a `<!-- {json} -->` line holding its meta:
-
-| Key | Meaning |
-| --- | --- |
-| `title` | Page title; the site name is appended automatically. Required. |
-| `description` | `<meta name="description">` and the social description. Required unless `noindex`. |
-| `nav` | Id of the current nav item in `site.config.mjs` (highlighted in the header) |
-| `noindex` | Adds `<meta name="robots" content="noindex">` and keeps the page out of `sitemap.xml` |
-| `bodyClass` | Optional class on `<body>` |
-| `canonical` | Optional canonical override: a site-relative path or an absolute URL on the same origin |
-| `image` | Optional site-relative social image, replacing `seo.socialImage` from `site.config.mjs` |
-| `imageAlt` | Alt text for that image |
-| `type` | Open Graph type, default `website` (e.g. `article`) |
-| `updated` | Optional ISO date (`2026-01-31`) for `<lastmod>` in the sitemap |
-
-Pages are wrapped in one layout with `src/partials/header.html` and `src/partials/footer.html`.
-Tokens available in a page, a partial or the layout:
-
-`{{SITE_NAME}}`, `{{SITE_URL}}`, `{{API_VERSION}}`, `{{YEAR}}`, `{{PAGE_TITLE}}`,
-`{{PAGE_DESCRIPTION}}`, `{{PAGE_URL}}`, `{{NAV}}`
-
-An unknown token fails the build rather than shipping as literal braces.
-
-Files map to clean URLs: `index.html` → `/`, `404.html` → `/404.html`,
-`about.html` → `/about/index.html` (link to it as `/about/`). The build also fails on a broken
-internal link or `#anchor`.
-
-### Pages
-
-| Source | URL | In the header nav | Indexable |
-| --- | --- | --- | --- |
-| `index.html` | `/` | Home | yes |
-| `about.html` | `/about/` | About | yes |
-| `approach.html` | `/approach/` | Approach | yes |
-| `contact.html` | `/contact/` | Contact | yes |
-| `privacy.html` | `/privacy/` | no (footer) | no, placeholder |
-| `terms.html` | `/terms/` | no (footer) | no, placeholder |
-| `404.html` | `/404.html` | no | no |
-
-The header nav is generated from `nav` in `site.config.mjs`; add a page there once it exists.
-
-## SEO and metadata
-
-Everything is generated from `site.config.mjs` and the page's front-matter; there is nothing to
-maintain per page beyond `title` and `description`.
-
-- **Head tags:** per-page `<title>`, meta description, self-referential absolute `<link rel="canonical">`,
-  and Open Graph/Twitter tags (`og:title`, `og:description`, `og:url`, `og:image`, `twitter:card`,
-  …). The social card defaults to `/og-image.png`, a neutral 1200×630 placeholder that TUN-3
-  replaces with real brand art; point `seo.socialImage` at the new file and no page changes.
-- **Structured data:** every page carries one JSON-LD `@graph` with `Organization`, `WebSite` and
-  the page's own `WebPage`, linked by `@id`. `Organization.url`, `logo` and `sameAs` come from
-  `site.config.mjs`; the brand's profiles and logo are empty placeholders until TUN-3 sets them.
-- **`sitemap.xml`:** every indexable page, with `<lastmod>` when front-matter has `updated`.
-  `noindex` pages are left out, as are 404s.
-- **`robots.txt`:** allows everything, adds any `seo.robotsDisallow` paths, and points at the
-  absolute sitemap URL.
-- **Checks:** the build fails on a missing `title`, on an indexable page with no `description`,
-  on an unknown front-matter key (a misspelled `noindex` is a real risk), on an off-site
-  `canonical`, and on two pages claiming the same canonical. It warns when a title or description
-  is long enough for search results to truncate it.
-- **Right now:** the home, about, approach and contact pages are indexable and listed in
-  `sitemap.xml`. Privacy and terms are clearly-marked placeholders and stay `noindex` (and out of
-  the sitemap) until their wording is reviewed; remove `noindex` from their front-matter then.
-
-No analytics, fonts or embeds are loaded from third parties. The only optional third-party script
-is the Sentry loader described below, and it is emitted only when `SENTRY_DSN` is set.
-
-## Develop
-
-Requires Node 20 or newer (CI and Netlify use 22). There are no runtime dependencies.
-
-```bash
-npm install        # writes package-lock.json the first time; no dependencies to fetch
-npm run dev        # builds, then serves dist/ on http://localhost:8000
-npm run build      # writes dist/
-npm test           # builds and runs the smoke tests in test/
-```
-
-`npm run dev` serves `dist/` with `python3 -m http.server`; use any static file server if you prefer.
-
-## Deploy
-
-Netlify site linked to this repo:
-
-- **Production:** every push to `main` builds with `node scripts/build.mjs` and publishes `dist/`.
-- **Deploy previews:** every pull request gets one.
-- **Domain:** `https://tunistic.com` (DNS on Cloudflare; see `site.config.mjs`).
-
-The build is portable: `npm ci && npm run build` on a clean checkout produces the site, which is
-exactly what CI checks (including that `dist/sitemap.xml` and `dist/robots.txt` were written).
-
-Security headers (HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
-`Permissions-Policy`) are set in `netlify.toml` for every response; `styles.css`, `sitemap.xml`,
-`robots.txt` and `og-image.png` get a short cache lifetime.
-
-## Error monitoring (Sentry, optional and off by default)
-
-The build injects the Sentry Loader Script only when `SENTRY_DSN` is present in the build
-environment. With it unset there is no Sentry tag, no request and no runtime dependency; the build
-and tests behave exactly as before.
-
-- **Required to enable:** `SENTRY_DSN` — the public client DSN for the `tunistic-web` Sentry
-  project. Set it in Netlify's site environment (or locally for a manual build), never in this
-  repository. Nate must confirm the Sentry project and supply this value.
-- **Optional overrides:** `SENTRY_ENVIRONMENT` (otherwise Netlify's `CONTEXT`, e.g. `production` or
-  `deploy-preview`) and `SENTRY_RELEASE` (otherwise Netlify's `COMMIT_REF`).
-- **How it is wired:** the build derives the public key from the DSN and emits one
-  `<script src="https://js.sentry-cdn.com/<publicKey>.min.js" crossorigin="anonymous">` tag in the
-  shared layout. Sentry's loader supplies the rest of the project configuration; the DSN is never
-  written into the HTML or logged. A malformed DSN fails the build without printing its value.
-- **No npm dependency and no bundler:** this is the Sentry Loader Script, not `@sentry/browser`.
-- **No CSP header today,** so `netlify.toml` needs no change. If a CSP is added later, allow the
-  Sentry loader/bundle hosts in `script-src` and the ingest host in `connect-src`.
-
-## Placeholders for Nate
-
-These are marked in the pages and must be replaced with confirmed facts before launch. None of them
-is presented as true.
-
-- **Company and regulation (footer, about, privacy, terms):** legal name, company registration
-  number, registered office, correspondence address and regulatory status.
-- **The firm (about):** founding date, ownership, team biographies and responsibilities.
-- **Approach (approach):** the firm's investment mandate, decision process and any regulatory
-  disclosures.
-- **Contact (contact):** email, telephone and correspondence address. No form or mailing list is
-  collected by this site.
-- **Legal (privacy, terms):** the reviewed privacy policy and website terms, including the privacy
-  contact, data-processing details, jurisdiction, liability wording and IP terms. Both pages are
-  marked `noindex` until that review happens.
-- **Positioning (home, about, approach):** the provisional tone and value statements written from
-  `docs/design/brand.md` are for TUN-2 to confirm or replace.
-
-## Notes for the next tickets
-
-- **TUN-2 (scope and copy):** confirm or replace the provisional positioning copy, fill in every
-  placeholder listed above, and remove the `TODO` comments in `src/pages/` as each fact is
-  confirmed. Drop `noindex` from `privacy.html` and `terms.html` once their text is reviewed.
-- **TUN-3 (brand):** replace the placeholder `src/static/og-image.png` (then update
-  `seo.socialImage` if the name changes). Fill in `seo.organization.logo` and `sameAs`. Nothing in
-  the layout, the sitemap or `netlify.toml` should need to change.
-- **TUN-7 (vendors):** analytics, fonts and other embeds are still absent on purpose. Sentry error
-  monitoring is opt-in through `SENTRY_DSN` (see above); no other vendor script is loaded.
-- No secrets belong in this repo; anything a build or function needs is a Netlify environment
-  variable set in the site settings.
+Netlify configuration uses Node 22, `node scripts/build.mjs` and the `dist/` directory.
+The tunistic-web project publishes from main. Check the deploy preview and GitHub
+CI before merging. Verify HTTPS, redirects and the deployed content after release.
+Svelte is a required build dependency even when npm omits development packages.
+The static output contains no Svelte runtime.

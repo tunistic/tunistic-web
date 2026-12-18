@@ -1,8 +1,3 @@
-// Smoke tests for the build: run it, then check the dist/ it produced.
-//
-// These are deliberately about structure, not copy. TUN-3 will change every word on the page;
-// the build, the layout, the metadata and the deploy should still pass.
-
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
@@ -12,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { before, test } from "node:test";
 import config from "../site.config.mjs";
-import { checkLinks, pageMetaProblems, pageUrl, sentrySnippet } from "../scripts/build.mjs";
+import { checkLinks, pageMetaProblems, pageUrl } from "../scripts/build.mjs";
 
 const run = promisify(execFile);
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -48,11 +43,9 @@ function metaContent(html, selector) {
 }
 
 before(async () => {
-  // The baseline build is asserted to have no Sentry markup, even if the developer's shell has
-  // SENTRY_DSN set. The configured case is covered by its own test below.
   const { stdout, stderr } = await run(process.execPath, [join(root, "scripts/build.mjs")], {
     cwd: root,
-    env: { ...process.env, SENTRY_DSN: "" },
+    env: { ...process.env, SENTRY_DSN: "https://abc123@example.test/1" },
   });
   buildOutput = stdout;
   buildWarnings = stderr;
@@ -85,7 +78,7 @@ test("builds the core content pages and registers them in the nav", async () => 
       config.nav.some((item) => item.href === path),
       `${path} should be registered in site.config.mjs nav`,
     );
-    assert.ok(html.includes(`<a href="${path}"`), `${path} should be linked in the header nav`);
+    assert.ok((await readFile(join(dist, "index.html"), "utf8")).includes(`href="${path}"`));
     assert.doesNotMatch(
       html,
       /<meta name="robots" content="noindex">/,
@@ -94,22 +87,39 @@ test("builds the core content pages and registers them in the nav", async () => 
   }
 });
 
-test("builds privacy and terms as clearly-marked placeholders", async () => {
-  for (const file of ["privacy/index.html", "terms/index.html"]) {
-    const html = await readFile(join(dist, file), "utf8");
-    assert.match(html, /<meta name="robots" content="noindex">/, `${file} should stay noindex`);
-    assert.match(html, /Placeholder/i, `${file} should be marked as a placeholder`);
+test("ships only public routes, static content and structured data", async () => {
+  assert.deepEqual((await htmlFiles()).map(distPath).sort(),
+    ["404.html", "about/index.html", "approach/index.html", "contact/index.html", "index.html",
+      "privacy/index.html", "terms/index.html"]);
+  for (const file of await htmlFiles()) {
+    const html = await readFile(file, "utf8");
+    assert.doesNotMatch(html, /placeholder|todo|draft|sentry|<script(?! type="application\/ld\+json")/i);
+    assert.equal(html.match(/<h1>/g)?.length, 1);
+    assert.match(html, /href="#main"/);
+    assert.match(html, /<nav aria-label="Directory">/);
   }
 });
 
-test("the footer carries the legal line and legal links on every page", async () => {
+test("every page links directly to the notices and names the publisher", async () => {
   for (const file of await htmlFiles()) {
     const html = await readFile(file, "utf8");
-    assert.match(html, /© \d{4} Tunistic Capital/, `${distPath(file)} has no copyright line`);
-    for (const path of ["/privacy/", "/terms/", "/contact/"]) {
-      assert.ok(html.includes(`<a href="${path}"`), `${distPath(file)} does not link to ${path}`);
-    }
-    assert.match(html, /Company details and regulatory status: TODO/, `${distPath(file)} has no legal placeholder`);
+    assert.doesNotMatch(html, /<form\b|tel:|<iframe\b|<img\b|<script\s+src=/i);
+    const footer = html.split("<footer>")[1].split("</footer>")[0];
+    assert.ok(footer.includes(config.legalName));
+    for (const path of ["/privacy/", "/terms/"]) assert.ok(footer.includes(`href="${path}"`));
+  }
+});
+
+test("email links show the exact approved mailbox and use the same mailto target", async () => {
+  for (const file of await htmlFiles()) {
+    const html = await readFile(file, "utf8");
+    const links = [...html.matchAll(/<a href="mailto:([^"]+)">([^<]+)<\/a>/g)];
+    const addresses = {
+      "contact/index.html": ["contact@tunistic.com", "privacy@tunistic.com"],
+      "privacy/index.html": ["privacy@tunistic.com"],
+    }[distPath(file)] || [];
+    assert.deepEqual(links.map(([, target, label]) => [target, label]), addresses.map(a => [a, a]));
+    assert.equal(html.match(/mailto:/g)?.length || 0, addresses.length);
   }
 });
 
@@ -200,6 +210,7 @@ test("emits Organization and WebSite structured data on every page", async () =>
     assert.ok(website, `${distPath(file)} has no WebSite`);
     assert.ok(webpage, `${distPath(file)} has no WebPage`);
     assert.equal(organization.name, config.siteName);
+    assert.equal(organization.legalName, "Tunistic Inc.");
     assert.equal(organization.url, siteUrl + "/");
     assert.equal(website.url, siteUrl + "/");
     assert.equal(website.publisher["@id"], organization["@id"]);
@@ -305,65 +316,4 @@ test("fails the link check on a broken internal link", async () => {
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
-});
-
-test("emits no Sentry markup when SENTRY_DSN is unset", async () => {
-  for (const file of await htmlFiles()) {
-    const html = await readFile(file, "utf8");
-    assert.doesNotMatch(html, /sentry/i, `${distPath(file)} has Sentry markup without a DSN`);
-  }
-});
-
-test("emits the Sentry loader when SENTRY_DSN is set", async () => {
-  // A synthetic DSN: the real project DSN stays in the deploy environment, never in the repo.
-  const publicKey = "0123456789abcdef0123456789abcdef";
-  const fakeDsn = `https://${publicKey}@o0.ingest.sentry.io/1`;
-  try {
-    await run(process.execPath, [join(root, "scripts/build.mjs")], {
-      cwd: root,
-      env: {
-        ...process.env,
-        SENTRY_DSN: fakeDsn,
-        SENTRY_ENVIRONMENT: "",
-        CONTEXT: "deploy-preview",
-        SENTRY_RELEASE: "",
-        COMMIT_REF: "abc1234",
-      },
-    });
-
-    for (const file of await htmlFiles()) {
-      const html = await readFile(file, "utf8");
-      assert.match(
-        html,
-        new RegExp(
-          `<script src="https://js\\.sentry-cdn\\.com/${publicKey}\\.min\\.js" crossorigin="anonymous"></script>`,
-        ),
-        `${distPath(file)} has no Sentry loader`,
-      );
-      assert.match(
-        html,
-        /window\.sentryOnLoad=function\(\)\{Sentry\.init\(\{"environment":"deploy-preview","release":"abc1234"\}\);\};/,
-        `${distPath(file)} has no Sentry build context`,
-      );
-      assert.doesNotMatch(
-        html,
-        /o0\.ingest\.sentry\.io/,
-        `${distPath(file)} must not contain the DSN`,
-      );
-    }
-  } finally {
-    // Restore the unconfigured dist/ for any tests that follow.
-    await run(process.execPath, [join(root, "scripts/build.mjs")], {
-      cwd: root,
-      env: { ...process.env, SENTRY_DSN: "" },
-    });
-  }
-});
-
-test("rejects a malformed SENTRY_DSN without echoing it", () => {
-  assert.throws(
-    () => sentrySnippet({ SENTRY_DSN: "https://not-a-key@example.test/1" }),
-    (error) =>
-      /public key/.test(error.message) && !error.message.includes("not-a-key"),
-  );
 });
