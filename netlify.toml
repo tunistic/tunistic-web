@@ -1,5 +1,4 @@
-# The build renders src/pages/ into dist/ (see scripts/build.mjs). No functions, no plugins,
-# no third-party scripts: TUN-7 decides whether any vendor is allowed on the page.
+# Static Svelte output.
 [build]
   command = "node scripts/build.mjs"
   publish = "dist"

@@ -1,15 +1,11 @@
 // Builds the site into dist/.
 //
 // - Every page in src/pages/ starts with a `<!-- {json} -->` meta line and is wrapped in one
-//   shared layout (below), with the header and footer partials from src/partials/.
-// - {{TOKENS}} in pages, partials and the layout are replaced from site.config.mjs, the page's
-//   meta and the build itself. An unknown token fails the build, so a typo never ships.
+//   shared Svelte component rendered to static markup.
 // - src/static/ is copied to dist/ as is.
 // - Every page gets its own title, description, canonical and Open Graph/Twitter tags, plus
 //   Organization/WebSite JSON-LD, from its front-matter and site.config.mjs.
 // - sitemap.xml (indexable pages only) and robots.txt are generated from the same data.
-// - Optional Sentry browser monitoring: when SENTRY_DSN is set in the build environment, one
-//   Loader Script tag and a small init snippet are added to every page; otherwise nothing is emitted.
 // - The build fails on a broken internal link or #anchor, on a page with no title, on an
 //   indexable page with no description, and on two pages claiming one canonical URL. It warns
 //   on titles and descriptions that search results will truncate.
@@ -17,9 +13,11 @@
 // Pages map to clean URLs: index.html → index.html, 404.html → 404.html,
 // about.html → about/index.html (link to it as /about/).
 
-import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { compile } from "svelte/compiler";
+import { render } from "svelte/server";
 import config from "../site.config.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -100,92 +98,40 @@ function canonicalFor(meta, rel) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Sentry (optional browser error monitoring)
-
-// The build only emits Sentry when SENTRY_DSN is set. The DSN never enters the repository or the
-// generated HTML: the Loader Script is addressed by the DSN's public key and Sentry provides the
-// rest of the project configuration. An unset DSN means no tag at all.
-function sentrySnippet(env = process.env) {
-  const dsn = String(env.SENTRY_DSN || "").trim();
-  if (!dsn) return "";
-
-  let url;
+// Compile once per build. Keep the module inside the project for package resolution.
+async function compileSite() {
+  const { js, warnings } = compile(await read("Site.svelte"), {
+    filename: "Site.svelte",
+    generate: "server",
+  });
+  for (const warning of warnings) console.warn(warning.message);
+  const dir = await mkdtemp(join(root, "node_modules", ".site-"));
   try {
-    url = new URL(dsn);
-  } catch {
-    // Deliberately do not include the value: a malformed DSN may still be sensitive.
-    throw new Error("SENTRY_DSN is not a valid URL");
+    const file = join(dir, "Site.mjs");
+    await writeFile(file, js.code);
+    return (await import(pathToFileURL(file).href)).default;
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
-
-  const publicKey = url.username;
-  if (!/^[0-9a-f]{32}$/i.test(publicKey)) {
-    throw new Error(
-      "SENTRY_DSN does not contain a valid public key (expected https://<publicKey>@<host>/<projectId>)",
-    );
-  }
-
-  const environment = String(env.SENTRY_ENVIRONMENT || env.CONTEXT || "").trim();
-  const release = String(env.SENTRY_RELEASE || env.COMMIT_REF || "").trim();
-  const init = {
-    ...(environment ? { environment } : {}),
-    ...(release ? { release } : {}),
-  };
-
-  // The Loader Script initializes with the project DSN itself; sentryOnLoad only adds the build
-  // context. Escape `<` so an environment string can never close the script element.
-  const config = Object.keys(init).length
-    ? `<script>window.sentryOnLoad=function(){Sentry.init(${JSON.stringify(init).replace(/</g, "\\u003c")});};</script>\n`
-    : "";
-
-  return `${config}<script src="https://js.sentry-cdn.com/${publicKey}.min.js" crossorigin="anonymous"></script>`;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Layout
-
-function layout({ title, head, body, bodyClass, header, footer, sentry }) {
+function layout({ title, head, body, bodyClass }) {
   return `<!doctype html>
 <html lang="${esc(language)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-${sentry || ""}
 ${head}
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101613" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbfaf6">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body${bodyClass ? ` class="${esc(bodyClass)}"` : ""}>
-<a class="skip" href="#main">Skip to content</a>
-${header}
-<main id="main">
 ${body}
-</main>
-${footer}
 </body>
 </html>
 `;
-}
-
-// ---------------------------------------------------------------------------------------------
-// Tokens
-
-function navLinks(current) {
-  return (config.nav || [])
-    .map(
-      (item) =>
-        `<a href="${item.href}"${item.id === current ? ' aria-current="page"' : ""}>${esc(item.label)}</a>`,
-    )
-    .join("\n      ");
-}
-
-function fill(text, tokens, where) {
-  return text.replace(/\{\{([A-Z0-9_]+)\}\}/g, (match, name) => {
-    if (!(name in tokens)) throw new Error(`${where}: unknown token {{${name}}}`);
-    return tokens[name];
-  });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -490,16 +436,7 @@ function validateConfig() {
 
 async function buildSite() {
   validateConfig(); // fail before writing anything if the config is malformed
-  const sentry = sentrySnippet(); // empty unless SENTRY_DSN is set; fails on a malformed value
-  const headerPartial = await read("partials/header.html");
-  const footerPartial = await read("partials/footer.html");
-
-  const baseTokens = {
-    SITE_NAME: esc(config.siteName),
-    SITE_URL: esc(siteOrigin()),
-    API_VERSION: esc(config.apiVersion),
-    YEAR: String(new Date().getFullYear()),
-  };
+  const Site = await compileSite();
 
   await rm(out, { recursive: true, force: true });
   await cp(join(src, "static"), out, { recursive: true });
@@ -531,29 +468,12 @@ async function buildSite() {
   if (errors.length) throw new Error(`metadata problems:\n  ${errors.join("\n  ")}`);
 
   for (const { rel, meta, body, canonical, title } of pages) {
-    const pageTokens = {
-      ...baseTokens,
-      PAGE_TITLE: esc(title),
-      PAGE_DESCRIPTION: esc(meta.description || ""),
-      PAGE_URL: esc(canonical),
-      NAV: navLinks(meta.nav),
-    };
-    pageTokens.BODY = fill(body, pageTokens, rel);
-
-    const header = fill(headerPartial, pageTokens, "partials/header.html");
-    const footer = fill(footerPartial, pageTokens, "partials/footer.html");
-
+    const page = render(Site, {
+      props: { name: config.siteName, nav: config.nav, current: meta.nav, body },
+    });
     await write(
       outPath(rel),
-      layout({
-        title,
-        head: headFor(meta, rel),
-        body: pageTokens.BODY,
-        bodyClass: meta.bodyClass,
-        header,
-        footer,
-        sentry,
-      }),
+      layout({ title, head: headFor(meta, rel), body: page.body, bodyClass: meta.bodyClass }),
     );
     console.log(`page: ${pageUrl(rel)}`);
   }
@@ -594,4 +514,4 @@ if (isMain) {
   });
 }
 
-export { buildSite, checkLinks, pageMetaProblems, pageTitle, pageUrl, sentrySnippet };
+export { buildSite, checkLinks, pageMetaProblems, pageTitle, pageUrl };

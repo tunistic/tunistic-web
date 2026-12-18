@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Tunistic Capital website: plain HTML, a small Node build, deployed on Netlify.",
+  "description": "Tunistic Capital static website built with Svelte.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs && python3 -m http.server 8000 -d dist",
@@ -11,5 +11,8 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "svelte": "^5.61.1"
   }
 }
