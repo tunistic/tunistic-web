@@ -27,3 +27,12 @@ Confirm the existing Tunistic project, its repository link and the approved depl
 before publishing. Serve the site at the apex only. Verify TLS and HTTP redirects
 to the canonical HTTPS origin. Keep DNS changes limited to verified web records
 and preserve mail records, nameservers and unrelated subdomains.
+
+## Previous links
+
+The footer links to a factual site guide at `/site/`. Netlify reads
+`src/static/_redirects` from the published directory. Existing contact, privacy
+and terms links temporarily redirect to that guide. Replace a redirect only
+when the corresponding content and contact details have been approved.
+Use `netlify dev --offline --dir dist` to check the redirects locally after a build.
+The basic Python preview serves files directly and ignores Netlify rules.

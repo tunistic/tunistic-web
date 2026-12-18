@@ -86,15 +86,31 @@ test("builds the core content pages and registers them in the nav", async () => 
   }
 });
 
-test("ships only reviewed routes, static content and structured data", async () => {
+test("ships only public routes, static content and structured data", async () => {
   assert.deepEqual((await htmlFiles()).map(distPath).sort(),
-    ["404.html", "about/index.html", "approach/index.html", "index.html"]);
+    ["404.html", "about/index.html", "approach/index.html", "index.html", "site/index.html"]);
   for (const file of await htmlFiles()) {
     const html = await readFile(file, "utf8");
     assert.doesNotMatch(html, /placeholder|todo|draft|sentry|<script(?! type="application\/ld\+json")/i);
     assert.equal(html.match(/<h1>/g)?.length, 1);
     assert.match(html, /href="#main"/);
     assert.match(html, /<nav aria-label="Directory">/);
+  }
+});
+
+test("legacy links reach the site guide without publishing unapproved notices", async () => {
+  const guide = await readFile(join(dist, "site/index.html"), "utf8");
+  assert.match(guide, /<meta name="robots" content="noindex">/);
+  const rules = await readFile(join(dist, "_redirects"), "utf8");
+  assert.deepEqual(rules.trim().split("\n").map(line => line.split(/\s+/)), [
+    ["/contact/", "/site/", "302"],
+    ["/privacy/", "/site/", "302"],
+    ["/terms/", "/site/", "302"],
+  ]);
+  for (const file of await htmlFiles()) {
+    const html = await readFile(file, "utf8");
+    assert.doesNotMatch(html, /<form\b|mailto:|tel:|<iframe\b|<img\b|<script\s+src=/i);
+    if (distPath(file) !== "site/index.html") assert.match(html, /href="\/site\/"/);
   }
 });
 

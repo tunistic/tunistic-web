@@ -469,7 +469,7 @@ async function buildSite() {
 
   for (const { rel, meta, body, canonical, title } of pages) {
     const page = render(Site, {
-      props: { name: config.siteName, nav: config.nav, current: meta.nav, body },
+      props: { name: config.siteName, nav: config.nav, current: meta.nav, body, sitePage: rel === "site.html" },
     });
     await write(
       outPath(rel),

@@ -71,3 +71,14 @@ footer {
   text-transform: uppercase;
   letter-spacing: .22em;
 }
+
+footer a {
+  display: block;
+  width: fit-content;
+  margin: .5rem auto 0;
+  padding: .875rem .25rem;
+  text-transform: none;
+  letter-spacing: normal;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
