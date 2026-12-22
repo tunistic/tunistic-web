@@ -19,6 +19,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { compile } from "svelte/compiler";
 import { render } from "svelte/server";
 import config from "../site.config.mjs";
+import { stageDownload } from "./download.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = join(root, "src");
@@ -443,6 +444,7 @@ async function buildSite() {
 
   await rm(out, { recursive: true, force: true });
   await cp(join(src, "static"), out, { recursive: true });
+  const download = await stageDownload(out);
 
   const pagesDir = join(src, "pages");
   const errors = [];
@@ -472,7 +474,7 @@ async function buildSite() {
 
   for (const { rel, meta, body, canonical, title } of pages) {
     const page = render(Site, {
-      props: { name: config.siteName, nav: config.nav, current: meta.nav, body, legalName: config.legalName },
+      props: { download, name: config.siteName, nav: config.nav, current: meta.nav, body, legalName: config.legalName },
     });
     await write(
       outPath(rel),
