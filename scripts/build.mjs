@@ -488,6 +488,11 @@ async function buildSite() {
         .sort((a, b) => a.loc.localeCompare(b.loc)),
     ),
   );
+  const links = indexable.map(({ title, canonical }) => `- [${title}](${canonical})`);
+  await write(
+    "llms.txt",
+    `# ${config.siteName}\n\n> Official website of ${config.legalName}\n\n## Pages\n\n${links.join("\n")}\n`,
+  );
   await write("robots.txt", robotsTxt());
   console.log(
     `seo: ${indexable.length} of ${pages.length} pages in sitemap.xml, robots.txt written` +
