@@ -1,5 +1,5 @@
 <script>
-  let { name, nav, current, body, legalName } = $props();
+  let { name, nav, current, body, download, legalName } = $props();
   const home = $derived(current === 'home');
 </script>
 
@@ -13,6 +13,12 @@
   {/if}
   <!-- Only checked-in page fragments are rendered here. -->
   {@html body}
+  {#if home && download}
+    <div class="download">
+      <a href={download.href} download aria-describedby="release">Download for macOS</a>
+      <div id="release">T² by Tunistic · {download.version} · Intel and Apple silicon</div>
+    </div>
+  {/if}
 </main>
 <nav aria-label="Directory">
   {#each nav as item}

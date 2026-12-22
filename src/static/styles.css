@@ -93,3 +93,16 @@ main a {
   text-underline-offset: .15em;
   overflow-wrap: anywhere;
 }
+
+.download { margin-top: 2rem; font: .9375rem/1.5 system-ui, sans-serif; }
+.download a {
+  display: inline-block;
+  margin-bottom: .625rem;
+  padding: .875rem 1.25rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.download a:focus-visible { outline-color: var(--ink); }
