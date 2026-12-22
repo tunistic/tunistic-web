@@ -123,7 +123,9 @@ function layout({ title, head, body, bodyClass }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 ${head}
-<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<link rel="icon" href="/logo.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#fbfaf6">
 <link rel="stylesheet" href="/styles.css">
 </head>
@@ -487,6 +489,11 @@ async function buildSite() {
         .map((page) => ({ loc: page.canonical, lastmod: page.meta.updated }))
         .sort((a, b) => a.loc.localeCompare(b.loc)),
     ),
+  );
+  const links = indexable.map(({ title, canonical }) => `- [${title}](${canonical})`);
+  await write(
+    "llms.txt",
+    `# ${config.siteName}\n\n> Official website of ${config.legalName}\n\n## Pages\n\n${links.join("\n")}\n`,
   );
   await write("robots.txt", robotsTxt());
   console.log(
