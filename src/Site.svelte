@@ -16,7 +16,7 @@
   {#if home && download}
     <div class="download">
       <a href={download.href} download aria-describedby="release">Download for macOS</a>
-      <div id="release">Tunistic Trading {download.version} · Intel and Apple silicon</div>
+      <div id="release">T² by Tunistic · {download.version} · Intel and Apple silicon</div>
     </div>
   {/if}
 </main>

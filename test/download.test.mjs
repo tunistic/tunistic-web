@@ -69,6 +69,8 @@ test("only an approved build serves the verified DMG and homepage link", async t
   const home = await read("index.html");
   assert.ok(home.includes(`href="/downloads/${filename}"`));
   assert.match(home, /Download for macOS/);
+  assert.ok(home.includes("T² by Tunistic · 1.2.3"));
+  assert.doesNotMatch(home, /Tunistic Trading/);
   assert.doesNotMatch(await read("about/index.html"), /downloads\//);
   assert.deepEqual(await readdir(join(dir, "dist/downloads")), [filename]);
   assert.deepEqual(await readFile(join(dir, "dist/downloads", filename)), bytes);
@@ -77,7 +79,7 @@ test("only an approved build serves the verified DMG and homepage link", async t
   assert.ok(headers.includes(`Content-Disposition: attachment; filename="${filename}"`));
   assert.match(headers, /Content-Type: application\/x-apple-diskimage/);
   await build("");
-  assert.doesNotMatch(await read("index.html"), /Download for macOS|downloads\//);
+  assert.doesNotMatch(await read("index.html"), /T² by Tunistic|Download for macOS|downloads\//);
   await assert.rejects(read("_headers"), { code: "ENOENT" });
   await assert.rejects(read("downloads/" + filename), { code: "ENOENT" });
 });
