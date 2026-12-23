@@ -1,6 +1,6 @@
 <script>
   let { name, nav, current, body, download, legalName } = $props();
-  const home = $derived(current === 'home');
+  const home = $derived(current === "home");
 </script>
 
 <a class="skip" href="#main">Skip to content</a>

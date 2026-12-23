@@ -45,7 +45,11 @@ const META_KEYS = new Set([
 ]);
 
 const esc = (s) =>
-  String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 const escXml = (s) => esc(s).replace(/'/g, "&apos;");
 
@@ -88,7 +92,10 @@ function canonicalOverride(meta) {
   const value = typeof meta.canonical === "string" ? meta.canonical : "";
   if (!value) return "";
   if (value.startsWith("/")) return siteOrigin() + value;
-  if (/^https:\/\//i.test(value) && (value === siteOrigin() || value.startsWith(siteOrigin() + "/"))) {
+  if (
+    /^https:\/\//i.test(value) &&
+    (value === siteOrigin() || value.startsWith(siteOrigin() + "/"))
+  ) {
     return value;
   }
   return "";
@@ -304,17 +311,22 @@ function structuredData({ title, description, canonical, image }) {
   };
 
   // A `<` inside the JSON would close the script tag early; escape it for HTML.
-  return JSON.stringify({ "@context": "https://schema.org", "@graph": [organization, website, webpage] }, null, 2).replace(
-    /</g,
-    "\\u003c",
-  );
+  return JSON.stringify(
+    { "@context": "https://schema.org", "@graph": [organization, website, webpage] },
+    null,
+    2,
+  ).replace(/</g, "\\u003c");
 }
 
 function headFor(meta, rel) {
   const title = pageTitle(meta);
   const canonical = canonicalFor(meta, rel);
   const description = typeof meta.description === "string" ? meta.description.trim() : "";
-  const image = meta.image ? absoluteUrl(meta.image) : seo.socialImage ? absoluteUrl(seo.socialImage) : "";
+  const image = meta.image
+    ? absoluteUrl(meta.image)
+    : seo.socialImage
+      ? absoluteUrl(seo.socialImage)
+      : "";
   const imageAlt = meta.imageAlt || seo.socialImageAlt || config.siteName;
   const imageWidth = seo.socialImageWidth;
   const imageHeight = seo.socialImageHeight;
@@ -362,7 +374,9 @@ function headFor(meta, rel) {
   }
   if (twitterSite) tags.push(`<meta name="twitter:site" content="${esc(twitterSite)}">`);
 
-  tags.push(`<script type="application/ld+json">\n${structuredData({ title, description, canonical, image })}\n</script>`);
+  tags.push(
+    `<script type="application/ld+json">\n${structuredData({ title, description, canonical, image })}\n</script>`,
+  );
   return tags.join("\n");
 }
 
@@ -412,7 +426,10 @@ async function checkLinks(dir = out) {
       if (path) {
         target = path.startsWith("/") ? join(dir, path) : join(dirname(file), path);
         if (path.endsWith("/")) target = join(target, "index.html");
-        const exists = await stat(target).then((s) => s.isFile(), () => false);
+        const exists = await stat(target).then(
+          (s) => s.isFile(),
+          () => false,
+        );
         if (!exists) {
           problems.push(`${relative(dir, file)}: ${href} (no such file)`);
           continue;
@@ -462,7 +479,9 @@ async function buildSite() {
     const canonical = canonicalFor(meta, rel);
     if (!meta.noindex) {
       if (canonicals.has(canonical)) {
-        errors.push(`${rel}: canonical ${canonical} is already used by ${canonicals.get(canonical)}`);
+        errors.push(
+          `${rel}: canonical ${canonical} is already used by ${canonicals.get(canonical)}`,
+        );
       } else {
         canonicals.set(canonical, rel);
       }
@@ -474,7 +493,14 @@ async function buildSite() {
 
   for (const { rel, meta, body, canonical, title } of pages) {
     const page = render(Site, {
-      props: { download, name: config.siteName, nav: config.nav, current: meta.nav, body, legalName: config.legalName },
+      props: {
+        download,
+        name: config.siteName,
+        nav: config.nav,
+        current: meta.nav,
+        body,
+        legalName: config.legalName,
+      },
     });
     await write(
       outPath(rel),
@@ -514,8 +540,7 @@ async function buildSite() {
   console.log(`built dist/ from src/ (${config.siteName})`);
 }
 
-const isMain =
-  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   buildSite().catch((err) => {

@@ -11,22 +11,33 @@ const bytes = Buffer.from("fixture only");
 const sha256 = createHash("sha256").update(bytes).digest("hex");
 const filename = "Tunistic-Trading-1.2.3-universal.dmg";
 const manifest = {
-  version: "1.2.3", filename, sha256,
-  universal: true, developerIdSigned: true, notarized: true, stapled: true,
+  version: "1.2.3",
+  filename,
+  sha256,
+  universal: true,
+  developerIdSigned: true,
+  notarized: true,
+  stapled: true,
 };
 
 async function fixture(t) {
   const dir = await mkdtemp(join(process.cwd(), "node_modules", ".release-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   return {
-    dir, path: join(dir, filename), metadata: join(dir, "manifest.json"),
-    env: { CONTEXT: "production", TRADING_RELEASE_DIR: dir, TRADING_PUBLIC_APPROVAL: filename + ":" + sha256 },
+    dir,
+    path: join(dir, filename),
+    metadata: join(dir, "manifest.json"),
+    env: {
+      CONTEXT: "production",
+      TRADING_RELEASE_DIR: dir,
+      TRADING_PUBLIC_APPROVAL: filename + ":" + sha256,
+    },
   };
 }
 
-test("unavailable or restricted releases never stage bytes", async t => {
+test("unavailable or restricted releases never stage bytes", async (t) => {
   const { dir, path, metadata, env } = await fixture(t);
-  const omit = async overrides => {
+  const omit = async (overrides) => {
     assert.equal(await stageDownload(dir, { ...env, ...overrides }), null);
     assert.ok(!(await readdir(dir)).includes("downloads"));
   };
@@ -42,8 +53,12 @@ test("unavailable or restricted releases never stage bytes", async t => {
   await omit({ TRADING_PUBLIC_APPROVAL: filename + ":" + "0".repeat(64) });
   await omit({ CONTEXT: "deploy-preview" });
   for (const change of [
-    { universal: false }, { developerIdSigned: false }, { notarized: "true" },
-    { stapled: false }, { access: "private" }, { filename: "../" + filename },
+    { universal: false },
+    { developerIdSigned: false },
+    { notarized: "true" },
+    { stapled: false },
+    { access: "private" },
+    { filename: "../" + filename },
     { version: "1.2.3-test", filename: "Tunistic-Trading-1.2.3-test-universal.dmg" },
   ]) {
     const candidate = { ...manifest, ...change };
@@ -53,7 +68,7 @@ test("unavailable or restricted releases never stage bytes", async t => {
   }
 });
 
-test("only an approved build serves the verified DMG and homepage link", async t => {
+test("only an approved build serves the verified DMG and homepage link", async (t) => {
   const { dir, path, metadata, env } = await fixture(t);
   await mkdir(join(dir, "node_modules"));
   for (const file of ["scripts", "src", "site.config.mjs"]) {
@@ -61,10 +76,12 @@ test("only an approved build serves the verified DMG and homepage link", async t
   }
   await writeFile(path, bytes);
   await writeFile(metadata, JSON.stringify(manifest));
-  const build = approval => promisify(execFile)(process.execPath, ["scripts/build.mjs"], {
-    cwd: dir, env: { ...env, TRADING_PUBLIC_APPROVAL: approval },
-  });
-  const read = file => readFile(join(dir, "dist", file), "utf8");
+  const build = (approval) =>
+    promisify(execFile)(process.execPath, ["scripts/build.mjs"], {
+      cwd: dir,
+      env: { ...env, TRADING_PUBLIC_APPROVAL: approval },
+    });
+  const read = (file) => readFile(join(dir, "dist", file), "utf8");
   await build(env.TRADING_PUBLIC_APPROVAL);
   const home = await read("index.html");
   assert.ok(home.includes(`href="/downloads/${filename}"`));
