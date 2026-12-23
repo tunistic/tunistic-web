@@ -1,0 +1,13 @@
+/* TEAM */
+Built by the Tunistic team.
+Contact: https://tunistic.com/contact/
+
+/* SITE */
+Language: English
+Standards: HTML, CSS
+Software: Svelte, Node.js
+Hosting: Netlify
+
+/* THANKS */
+Svelte (https://svelte.dev)
+Node.js (https://nodejs.org)

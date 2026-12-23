@@ -138,6 +138,16 @@ test("copies src/static/ as is", async () => {
   }
 });
 
+test("serves humans.txt at the site root with no personal data", async () => {
+  const humans = await readFile(join(dist, "humans.txt"), "utf8");
+  assert.match(humans, /^\/\* TEAM \*\/$/m);
+  assert.match(humans, /Built by the Tunistic team\./);
+  assert.match(humans, /Svelte/);
+  assert.match(humans, /Node\.js/);
+  assert.match(humans, /Netlify/);
+  assert.doesNotMatch(humans, /@[a-z0-9.-]+\.[a-z]{2,}/i, "humans.txt should not contain email addresses");
+});
+
 test("gives every page a title with the site name", async () => {
   const files = await htmlFiles();
   assert.ok(files.length >= 2, "expected at least the home and 404 pages");
