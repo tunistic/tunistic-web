@@ -1,2 +1,4 @@
 # Prettier formatting sweep (TUN-815). See https://git-scm.com/docs/git-blame#Documentation/git-blame.txt---ignore-revs-file
 2e828097853fa965bd77f4dc0c6f58ac28871ea3
+# The same sweep as squashed into main by PR #10.
+9c2c461bb5d0a99c33318edd437d0aae0362c29d

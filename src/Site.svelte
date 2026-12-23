@@ -1,5 +1,18 @@
 <script>
-  let { name, nav, current, body, download, legalName } = $props();
+  /**
+   * @typedef {object} NavItem
+   * @property {string} id
+   * @property {string} href
+   * @property {string} label
+   */
+  /**
+   * @typedef {object} Download
+   * @property {string} href
+   * @property {string} version
+   */
+
+  /** @type {{ name: string, nav: NavItem[], current?: string, body: string, download?: Download | null, legalName: string }} */
+  const { name, nav, current, body, download, legalName } = $props();
   const home = $derived(current === "home");
 </script>
 
@@ -12,6 +25,7 @@
     <h1>{name}</h1>
   {/if}
   <!-- Only checked-in page fragments are rendered here. -->
+  <!-- eslint-disable-next-line svelte/no-at-html-tags -- body is trusted HTML from checked-in src/pages files, never user input -->
   {@html body}
   {#if home && download}
     <div class="download">
@@ -21,7 +35,7 @@
   {/if}
 </main>
 <nav aria-label="Directory">
-  {#each nav as item}
+  {#each nav as item (item.id)}
     {#if item.id !== current}
       <a href={item.href}>{item.label}<span aria-hidden="true">→</span></a>
     {/if}
