@@ -8,12 +8,17 @@ const checks = ["universal", "developerIdSigned", "notarized", "stapled"];
 async function verifiedInstaller(dir, approval) {
   const manifest = JSON.parse(await readFile(join(dir, "manifest.json"), "utf8"));
   const { version, filename, sha256 } = manifest;
-  if (typeof version !== "string" || !stable.test(version) ||
-      filename !== `Tunistic-Trading-${version}-universal.dmg` ||
-      typeof sha256 !== "string" || !/^[a-f0-9]{64}$/.test(sha256) ||
-      approval !== `${filename}:${sha256}` ||
-      Object.keys(manifest).length !== checks.length + 3 ||
-      !checks.every(key => manifest[key] === true)) return null;
+  if (
+    typeof version !== "string" ||
+    !stable.test(version) ||
+    filename !== `Tunistic-Trading-${version}-universal.dmg` ||
+    typeof sha256 !== "string" ||
+    !/^[a-f0-9]{64}$/.test(sha256) ||
+    approval !== `${filename}:${sha256}` ||
+    Object.keys(manifest).length !== checks.length + 3 ||
+    !checks.every((key) => manifest[key] === true)
+  )
+    return null;
 
   // Stage exactly the buffer that passed verification.
   const bytes = await readFile(join(dir, filename));
@@ -35,11 +40,15 @@ export async function stageDownload(out, env = process.env) {
   const href = `/downloads/${filename}`;
   await mkdir(join(out, "downloads"));
   await writeFile(join(out, href), bytes);
-  await writeFile(join(out, "_headers"), `${href}
+  await writeFile(
+    join(out, "_headers"),
+    `${href}
   Content-Type: application/x-apple-diskimage
   Content-Disposition: attachment; filename="${filename}"
   Cache-Control: no-store
   X-Content-Type-Options: nosniff
-`, { flag: "wx" });
+`,
+    { flag: "wx" },
+  );
   return { href, version };
 }

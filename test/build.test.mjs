@@ -88,12 +88,21 @@ test("builds the core content pages and registers them in the nav", async () => 
 });
 
 test("ships only public routes, static content and structured data", async () => {
-  assert.deepEqual((await htmlFiles()).map(distPath).sort(),
-    ["404.html", "about/index.html", "approach/index.html", "contact/index.html", "index.html",
-      "privacy/index.html", "terms/index.html"]);
+  assert.deepEqual((await htmlFiles()).map(distPath).sort(), [
+    "404.html",
+    "about/index.html",
+    "approach/index.html",
+    "contact/index.html",
+    "index.html",
+    "privacy/index.html",
+    "terms/index.html",
+  ]);
   for (const file of await htmlFiles()) {
     const html = await readFile(file, "utf8");
-    assert.doesNotMatch(html, /placeholder|todo|draft|sentry|<script(?! type="application\/ld\+json")/i);
+    assert.doesNotMatch(
+      html,
+      /placeholder|todo|draft|sentry|<script(?! type="application\/ld\+json")/i,
+    );
     assert.equal(html.match(/<h1>/g)?.length, 1);
     assert.match(html, /href="#main"/);
     assert.match(html, /<nav aria-label="Directory">/);
@@ -114,11 +123,15 @@ test("email links show the exact approved mailbox and use the same mailto target
   for (const file of await htmlFiles()) {
     const html = await readFile(file, "utf8");
     const links = [...html.matchAll(/<a href="mailto:([^"]+)">([^<]+)<\/a>/g)];
-    const addresses = {
-      "contact/index.html": ["contact@tunistic.com", "privacy@tunistic.com"],
-      "privacy/index.html": ["privacy@tunistic.com"],
-    }[distPath(file)] || [];
-    assert.deepEqual(links.map(([, target, label]) => [target, label]), addresses.map(a => [a, a]));
+    const addresses =
+      {
+        "contact/index.html": ["contact@tunistic.com", "privacy@tunistic.com"],
+        "privacy/index.html": ["privacy@tunistic.com"],
+      }[distPath(file)] || [];
+    assert.deepEqual(
+      links.map(([, target, label]) => [target, label]),
+      addresses.map((a) => [a, a]),
+    );
     assert.equal(html.match(/mailto:/g)?.length || 0, addresses.length);
   }
 });
@@ -145,7 +158,11 @@ test("serves humans.txt at the site root with no personal data", async () => {
   assert.match(humans, /Svelte/);
   assert.match(humans, /Node\.js/);
   assert.match(humans, /Netlify/);
-  assert.doesNotMatch(humans, /@[a-z0-9.-]+\.[a-z]{2,}/i, "humans.txt should not contain email addresses");
+  assert.doesNotMatch(
+    humans,
+    /@[a-z0-9.-]+\.[a-z]{2,}/i,
+    "humans.txt should not contain email addresses",
+  );
 });
 
 test("gives every page a title with the site name", async () => {
@@ -254,7 +271,10 @@ test("writes robots.txt that allows the site and points at the sitemap", async (
   assert.match(robots, /^User-agent: \*$/m);
   assert.match(robots, /^Allow: \/$/m);
   assert.doesNotMatch(robots, /^Disallow: \/$/m);
-  assert.match(robots, new RegExp(`^Sitemap: ${siteUrl.replace(/\./g, "\\.")}/sitemap\\.xml$`, "m"));
+  assert.match(
+    robots,
+    new RegExp(`^Sitemap: ${siteUrl.replace(/\./g, "\\.")}/sitemap\\.xml$`, "m"),
+  );
 });
 
 test("checks internal links while building", () => {
@@ -293,7 +313,11 @@ test("flags a page with no title or description", () => {
   assert.deepEqual(noindex.errors, []);
 
   const typo = pageMetaProblems(
-    { title: "Typo", description: "A description long enough to pass the length warning.", noidnex: true },
+    {
+      title: "Typo",
+      description: "A description long enough to pass the length warning.",
+      noidnex: true,
+    },
     "typo.html",
   );
   assert.ok(
@@ -312,7 +336,11 @@ test("flags a page with no title or description", () => {
   assert.ok(impossibleDate.errors.some((error) => /"updated"/.test(error)));
 
   const quotedNoindex = pageMetaProblems(
-    { title: "Quoted", description: "A description long enough to pass the length warning.", noindex: "true" },
+    {
+      title: "Quoted",
+      description: "A description long enough to pass the length warning.",
+      noindex: "true",
+    },
     "quoted.html",
   );
   assert.ok(quotedNoindex.errors.some((error) => /"noindex"/.test(error)));

@@ -7,12 +7,19 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs && python3 -m http.server 8000 -d dist",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run format:check && npm run build && npm test"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "svelte": "^5.61.1"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^4.2.0"
   }
 }
