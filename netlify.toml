@@ -35,3 +35,13 @@
   for = "/og-image.png"
   [headers.values]
     Cache-Control = "public, max-age=3600"
+
+# Lighthouse audits run on production deploys only. Netlify marks deploy previews and
+# branch deploys "noindex", which would fail the seo threshold on a preview; production
+# is auditable, so the strictest scores apply there.
+# Thresholds are fractions (1.0 = 100) and the best-practices key is hyphenated.
+[[context.production.plugins]]
+  package = "@netlify/plugin-lighthouse"
+  [context.production.plugins.inputs]
+    fail_deploy_on_score_thresholds = "true"
+    thresholds = { performance = 1.0, accessibility = 1.0, best-practices = 1.0, seo = 1.0 }
