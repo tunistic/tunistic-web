@@ -2,6 +2,7 @@
   --ink: #142b45;
   --paper: #fbfaf6;
   --line: #a8b1b8;
+
   color: var(--ink);
   background: var(--paper);
   font-family: Georgia, "Times New Roman", serif;
@@ -17,23 +18,20 @@ a {
   color: inherit;
   text-decoration: none;
 }
-a:hover,
-a:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 0.22em;
-}
-a:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
-}
+
 .skip {
   position: absolute;
   top: 0.5rem;
   left: -100vw;
 }
+
 .skip:focus {
   left: 1rem;
   background: var(--paper);
+}
+
+main {
+  padding: clamp(2rem, 6vh, 4rem) 0;
 }
 
 header,
@@ -41,9 +39,11 @@ header,
 footer {
   text-align: center;
 }
+
 header {
   border-bottom: 1px solid var(--line);
 }
+
 header a {
   display: inline-block;
   padding: 1.25rem 0;
@@ -52,12 +52,10 @@ header a {
   letter-spacing: 0.05em;
 }
 
-main {
-  padding: clamp(2rem, 6vh, 4rem) 0;
-}
 .home main {
   padding: clamp(3rem, 10vh, 7rem) 0;
 }
+
 h1 {
   margin: 0 0 1.5rem;
   font-size: clamp(2rem, 6vw, 3rem);
@@ -65,17 +63,24 @@ h1 {
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
+
 .home h1 {
   font-size: clamp(1.75rem, 9vw, 4.5rem);
   font-variant: small-caps;
   letter-spacing: 0.025em;
 }
+
 p {
   margin: 1em 0 0;
   font-size: clamp(1.125rem, 2.4vw, 1.3125rem);
   line-height: 1.6;
   text-wrap: pretty;
 }
+
+h2 + p {
+  margin-top: 0;
+}
+
 .home p {
   margin: auto;
   max-width: 29rem;
@@ -85,6 +90,7 @@ p {
 nav {
   border-bottom: 1px solid var(--line);
 }
+
 nav a {
   display: flex;
   justify-content: space-between;
@@ -93,9 +99,11 @@ nav a {
   padding: 1.125rem 0.375rem;
   font-size: 1.375rem;
 }
+
 nav span {
   font-size: 1.5rem;
 }
+
 footer {
   padding: 2.25rem 0;
   font:
@@ -120,13 +128,22 @@ h2 {
   font-weight: normal;
   font-size: clamp(1.5rem, 4vw, 1.875rem);
 }
-h2 + p {
-  margin-top: 0;
-}
+
 main a {
   text-decoration: underline;
   text-underline-offset: 0.15em;
   overflow-wrap: anywhere;
+}
+
+a:hover,
+a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+a:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 3px;
 }
 
 .download {
@@ -135,6 +152,7 @@ main a {
     0.9375rem/1.5 system-ui,
     sans-serif;
 }
+
 .download a {
   display: inline-block;
   margin-bottom: 0.625rem;
@@ -145,6 +163,7 @@ main a {
   font-weight: 600;
   text-decoration: none;
 }
+
 .download a:focus-visible {
   outline-color: var(--ink);
 }

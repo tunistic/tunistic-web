@@ -491,7 +491,7 @@ async function buildSite() {
 
   if (errors.length) throw new Error(`metadata problems:\n  ${errors.join("\n  ")}`);
 
-  for (const { rel, meta, body, canonical, title } of pages) {
+  for (const { rel, meta, body, title } of pages) {
     const page = render(Site, {
       props: {
         download,
