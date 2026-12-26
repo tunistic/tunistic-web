@@ -167,3 +167,8 @@ a:focus-visible {
 .download a:focus-visible {
   outline-color: var(--ink);
 }
+
+.lost-boat {
+  font: min(4vw, 1rem) / 1.1 monospace;
+  font-variant-ligatures: none;
+}
